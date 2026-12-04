@@ -1,0 +1,195 @@
+openapi: 3.1.0
+info:
+  title: Сервис отслеживания
+  version: 1.0.0
+security:
+- bearerAuth: []
+paths:
+  /v1/courier/deliveries/{deliveryId}/positions/{positionId}:
+    put:
+      operationId: reportCourierPosition
+      summary: Передать координаты курьера
+      x-scenarios: [S4]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/PositionReceipt'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: deliveryId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: positionId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/Position'}}
+  /v1/courier/deliveries/{deliveryId}/eta:
+    get:
+      operationId: getCourierDeliveryEta
+      summary: Получить прогноз прибытия для курьера
+      x-scenarios: [S4]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ArrivalEstimate'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: deliveryId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/orders/{orderId}/tracking:
+    get:
+      operationId: getOrderTracking
+      summary: Получить данные отслеживания заказа
+      x-scenarios: [S5]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/OrderTracking'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      description: При отсутствии точки поля позиции могут отсутствовать. Точка старше 30 секунд помечается как
+        устаревшая.
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    PositionReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        deliveryId: {type: string, format: uuid}
+        positionId: {type: string, format: uuid}
+        storedAt: {type: string, format: date-time}
+      required: [deliveryId, positionId, storedAt]
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+      required: [code, message]
+    Position:
+      type: object
+      additionalProperties: false
+      properties:
+        point: {$ref: '#/components/schemas/Point'}
+        measuredAt: {type: string, format: date-time}
+      required: [point, measuredAt]
+    Point:
+      type: object
+      additionalProperties: false
+      properties:
+        latitude: {type: number, minimum: -90, maximum: 90}
+        longitude: {type: number, minimum: -180, maximum: 180}
+      required: [latitude, longitude]
+    ArrivalEstimate:
+      type: object
+      additionalProperties: false
+      properties:
+        eta: {type: string, format: date-time}
+        calculatedAt: {type: string, format: date-time}
+      required: []
+    OrderTracking:
+      type: object
+      additionalProperties: false
+      properties:
+        orderId: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/OrderStage'}
+        position: {$ref: '#/components/schemas/Position'}
+        positionStale: {type: boolean}
+        eta: {type: string, format: date-time}
+      required: [orderId, status]
+    OrderStage:
+      type: string
+      enum:
+      - awaiting_payment
+      - awaiting_acceptance
+      - payment_declined
+      - accepted
+      - ready
+      - courier_assigned
+      - picked_up
+      - delivered
+      - rejected
+      - cancelled
+  responses:
+    Error400:
+      description: Неверный формат или параметры
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error401:
+      description: Нет действующей аутентификации или подпись неверна
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error403:
+      description: Недостаточно прав
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error404:
+      description: Ресурс не найден
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error409:
+      description: Конфликт версии, состояния или ключа идемпотентности
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error422:
+      description: Запрос корректен по формату, но противоречит правилам операции
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error429:
+      description: Временно превышен лимит запросов
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error502:
+      description: Вызов зависимого сервиса завершился ошибкой
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Сервис временно недоступен
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error504:
+      description: Истекло время ожидания
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}

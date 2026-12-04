@@ -1,0 +1,191 @@
+openapi: 3.1.0
+info:
+  title: Сервис корзины
+  version: 1.0.0
+security:
+- bearerAuth: []
+paths:
+  /v1/carts/{cartId}:
+    get:
+      operationId: getCart
+      summary: Получить корзину
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Cart'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: cartId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/carts/{cartId}/items/{itemId}:
+    put:
+      operationId: updateCartItem
+      summary: Изменить позицию корзины
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Cart'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      description: Для новой корзины версия равна 0. Количество 0 удаляет позицию. Версия защищает от перезаписи
+        параллельного изменения.
+      parameters:
+      - name: cartId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: itemId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                merchantId: {type: string, format: uuid}
+                quantity: {type: integer, minimum: 0}
+                expectedVersion: {type: integer, minimum: 0}
+                deliveryPoint: {$ref: '#/components/schemas/Point'}
+              required: [merchantId, quantity, expectedVersion]
+  /internal/v1/carts/{cartId}:
+    get:
+      operationId: getCheckoutCart
+      summary: Получить корзину
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Cart'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: cartId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: customerId
+        in: query
+        required: true
+        schema: {type: string, format: uuid}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Cart:
+      type: object
+      additionalProperties: false
+      properties:
+        cartId: {type: string, format: uuid}
+        merchantId: {type: string, format: uuid}
+        version: {type: integer, minimum: 0}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CartLine'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        goodsSubtotal: {type: integer, minimum: 0}
+        deliveryFee: {type: integer, minimum: 0}
+        total: {type: integer, minimum: 0}
+      required: [cartId, merchantId, version, items, currency, goodsSubtotal]
+    CartLine:
+      type: object
+      additionalProperties: false
+      properties:
+        itemId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+        unitPrice: {type: integer, minimum: 0}
+        available: {type: boolean}
+      required: [itemId, quantity, unitPrice, available]
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+      required: [code, message]
+    Point:
+      type: object
+      additionalProperties: false
+      properties:
+        latitude: {type: number, minimum: -90, maximum: 90}
+        longitude: {type: number, minimum: -180, maximum: 180}
+      required: [latitude, longitude]
+  responses:
+    Error400:
+      description: Неверный формат или параметры
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error401:
+      description: Нет действующей аутентификации или подпись неверна
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error403:
+      description: Недостаточно прав
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error404:
+      description: Ресурс не найден
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error429:
+      description: Временно превышен лимит запросов
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error502:
+      description: Вызов зависимого сервиса завершился ошибкой
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Сервис временно недоступен
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error504:
+      description: Истекло время ожидания
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error409:
+      description: Конфликт версии, состояния или ключа идемпотентности
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error422:
+      description: Запрос корректен по формату, но противоречит правилам операции
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}

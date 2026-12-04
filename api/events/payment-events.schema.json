@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Топик Kafka payment-events",
+  "oneOf": [
+    {"$ref": "#/$defs/PaymentSessionCreated"},
+    {"$ref": "#/$defs/PaymentResultRecorded"},
+    {"$ref": "#/$defs/RefundResultRecorded"}
+  ],
+  "$defs": {
+    "PaymentStatus": {
+      "type": "string",
+      "enum": ["paid", "declined"]
+    },
+    "RefundStatus": {
+      "type": "string",
+      "enum": ["refunded", "failed"]
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "properties": {
+        "eventId": {"type": "string", "format": "uuid"},
+        "orderId": {"type": "string", "format": "uuid"},
+        "aggregateVersion": {"type": "integer", "minimum": 1},
+        "occurredAt": {"type": "string", "format": "date-time"},
+        "schemaVersion": {"const": 1}
+      },
+      "required": ["eventId", "orderId", "aggregateVersion", "occurredAt", "schemaVersion", "type", "payload"]
+    },
+    "PaymentSessionCreated": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "PaymentSessionCreated"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "paymentId": {"type": "string", "format": "uuid"},
+            "paymentUrl": {"type": "string", "format": "uri"}
+          },
+          "required": ["paymentId", "paymentUrl"]
+        }
+      },
+      "title": "Создана платежная сессия",
+      "$comment": "Сценарии: S2."
+    },
+    "PaymentResultRecorded": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "PaymentResultRecorded"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "paymentId": {"type": "string", "format": "uuid"},
+            "status": {"$ref": "#/$defs/PaymentStatus"}
+          },
+          "required": ["paymentId", "status"]
+        }
+      },
+      "title": "Зафиксирован результат оплаты",
+      "$comment": "Сценарии: S2, S3, S4."
+    },
+    "RefundResultRecorded": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "RefundResultRecorded"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "paymentId": {"type": "string", "format": "uuid"},
+            "status": {"$ref": "#/$defs/RefundStatus"},
+            "amount": {"type": "integer", "minimum": 1}
+          },
+          "required": ["paymentId", "status", "amount"]
+        }
+      },
+      "title": "Зафиксирован результат возврата",
+      "$comment": "Сценарии: S2, S3."
+    }
+  }
+}
