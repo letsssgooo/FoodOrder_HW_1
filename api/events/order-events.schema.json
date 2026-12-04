@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Топик Kafka order-events",
+  "oneOf": [
+    {"$ref": "#/$defs/OrderAccepted"},
+    {"$ref": "#/$defs/OrderReady"},
+    {"$ref": "#/$defs/OrderCancelled"}
+  ],
+  "$defs": {
+    "Point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+        "longitude": {"type": "number", "minimum": -180, "maximum": 180}
+      },
+      "required": ["latitude", "longitude"]
+    },
+    "PaymentMethod": {
+      "type": "string",
+      "enum": ["online", "cash"]
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "properties": {
+        "eventId": {"type": "string", "format": "uuid"},
+        "orderId": {"type": "string", "format": "uuid"},
+        "aggregateVersion": {"type": "integer", "minimum": 1},
+        "occurredAt": {"type": "string", "format": "date-time"},
+        "schemaVersion": {"const": 1}
+      },
+      "required": ["eventId", "orderId", "aggregateVersion", "occurredAt", "schemaVersion", "type", "payload"]
+    },
+    "OrderAccepted": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "OrderAccepted"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "zoneId": {"type": "string", "format": "uuid"},
+            "pickupAddress": {"type": "string", "minLength": 1},
+            "handoverAddress": {"type": "string", "minLength": 1},
+            "handoverPoint": {"$ref": "#/$defs/Point"},
+            "paymentMethod": {"$ref": "#/$defs/PaymentMethod"},
+            "collectAmount": {"type": "integer", "minimum": 0, "description": "Сумма в минимальных единицах валюты."},
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+          },
+          "required": [
+            "zoneId",
+            "pickupAddress",
+            "handoverAddress",
+            "handoverPoint",
+            "paymentMethod",
+            "collectAmount",
+            "currency"
+          ]
+        }
+      },
+      "title": "Заказ принят",
+      "$comment": "Сценарии: S3, S4."
+    },
+    "OrderReady": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "OrderReady"},
+        "payload": {"type": "object", "additionalProperties": false}
+      },
+      "title": "Заказ готов к выдаче",
+      "$comment": "Сценарии: S3, S4."
+    },
+    "OrderCancelled": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "OrderCancelled"},
+        "payload": {"type": "object", "additionalProperties": false}
+      },
+      "title": "Заказ отменен",
+      "$comment": "Сценарии: S3, S4."
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Топик Kafka delivery-events",
+  "oneOf": [
+    {"$ref": "#/$defs/DeliveryAssigned"},
+    {"$ref": "#/$defs/DeliveryPickedUp"},
+    {"$ref": "#/$defs/DeliveryCompleted"},
+    {"$ref": "#/$defs/CashCollected"},
+    {"$ref": "#/$defs/DeliveryCancelled"}
+  ],
+  "$defs": {
+    "Point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+        "longitude": {"type": "number", "minimum": -180, "maximum": 180}
+      },
+      "required": ["latitude", "longitude"]
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "properties": {
+        "eventId": {"type": "string", "format": "uuid"},
+        "orderId": {"type": "string", "format": "uuid"},
+        "aggregateVersion": {"type": "integer", "minimum": 1},
+        "occurredAt": {"type": "string", "format": "date-time"},
+        "schemaVersion": {"const": 1}
+      },
+      "required": ["eventId", "orderId", "aggregateVersion", "occurredAt", "schemaVersion", "type", "payload"]
+    },
+    "DeliveryAssigned": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "DeliveryAssigned"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deliveryId": {"type": "string", "format": "uuid"},
+            "courierId": {"type": "string", "format": "uuid"},
+            "handoverPoint": {"$ref": "#/$defs/Point"}
+          },
+          "required": ["deliveryId", "courierId", "handoverPoint"]
+        }
+      },
+      "title": "Курьер назначен",
+      "$comment": "Сценарии: S4, S5."
+    },
+    "DeliveryPickedUp": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "DeliveryPickedUp"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deliveryId": {"type": "string", "format": "uuid"}
+          },
+          "required": ["deliveryId"]
+        }
+      },
+      "title": "Курьер забрал заказ",
+      "$comment": "Сценарии: S4, S5."
+    },
+    "DeliveryCompleted": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "DeliveryCompleted"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deliveryId": {"type": "string", "format": "uuid"}
+          },
+          "required": ["deliveryId"]
+        }
+      },
+      "title": "Заказ вручен",
+      "$comment": "Сценарии: S4, S5."
+    },
+    "CashCollected": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "CashCollected"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {"type": "integer", "minimum": 0, "description": "Сумма в минимальных единицах валюты."},
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+          },
+          "required": ["amount", "currency"]
+        }
+      },
+      "title": "Принята оплата наличными",
+      "$comment": "Сценарии: S4."
+    },
+    "DeliveryCancelled": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "DeliveryCancelled"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "deliveryId": {"type": "string", "format": "uuid"}
+          },
+          "required": ["deliveryId"]
+        }
+      },
+      "title": "Доставка отменена",
+      "$comment": "Сценарии: S4, S5."
+    }
+  }
+}

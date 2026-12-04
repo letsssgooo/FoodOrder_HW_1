@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Топик Kafka payment-commands",
+  "oneOf": [
+    {"$ref": "#/$defs/PaymentRequested"},
+    {"$ref": "#/$defs/RefundRequested"}
+  ],
+  "$defs": {
+    "EventEnvelope": {
+      "type": "object",
+      "properties": {
+        "eventId": {"type": "string", "format": "uuid"},
+        "orderId": {"type": "string", "format": "uuid"},
+        "aggregateVersion": {"type": "integer", "minimum": 1},
+        "occurredAt": {"type": "string", "format": "date-time"},
+        "schemaVersion": {"const": 1}
+      },
+      "required": ["eventId", "orderId", "aggregateVersion", "occurredAt", "schemaVersion", "type", "payload"]
+    },
+    "PaymentRequested": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "PaymentRequested"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {"type": "integer", "minimum": 1},
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+            "country": {"type": "string", "pattern": "^[A-Z]{2}$"}
+          },
+          "required": ["amount", "currency", "country"]
+        }
+      },
+      "title": "Запрошена оплата",
+      "$comment": "Сценарии: S2."
+    },
+    "RefundRequested": {
+      "$ref": "#/$defs/EventEnvelope",
+      "unevaluatedProperties": false,
+      "properties": {
+        "type": {"const": "RefundRequested"},
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "paymentId": {"type": "string", "format": "uuid"},
+            "amount": {"type": "integer", "minimum": 1},
+            "currency": {"type": "string", "pattern": "^[A-Z]{3}$"}
+          },
+          "required": ["paymentId", "amount", "currency"]
+        }
+      },
+      "title": "Запрошен возврат",
+      "$comment": "Сценарии: S2, S3."
+    }
+  }
+}
