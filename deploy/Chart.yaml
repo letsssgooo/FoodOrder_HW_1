@@ -1,0 +1,30 @@
+apiVersion: v2
+name: foodorder
+description: Приложения FoodOrder
+type: application
+version: 0.1.0
+dependencies:
+  - name: api-gateway
+    version: 0.1.0
+  - name: customer-web
+    version: 0.1.0
+  - name: merchant-web
+    version: 0.1.0
+  - name: auth
+    version: 0.1.0
+  - name: profiles
+    version: 0.1.0
+  - name: catalog
+    version: 0.1.0
+  - name: cart
+    version: 0.1.0
+  - name: orders
+    version: 0.1.0
+  - name: payments
+    version: 0.1.0
+  - name: delivery
+    version: 0.1.0
+  - name: tracking
+    version: 0.1.0
+  - name: foodorder-common
+    version: 0.1.0
