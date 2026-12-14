@@ -1,0 +1,116 @@
+global:
+  topologySpread: true
+  pdbEnabled: true
+
+api-gateway:
+  hpa:
+    minReplicas: 3
+    maxReplicas: 6
+    averageUtilization: 70
+  resources:
+    requests:
+      cpu: 750m
+      memory: 512Mi
+    limits:
+      cpu: 1500m
+      memory: 1024Mi
+
+customer-web:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+merchant-web:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+auth:
+  replicaCount: 6
+  resources:
+    requests:
+      cpu: 2000m
+      memory: 256Mi
+    limits:
+      cpu: 3000m
+      memory: 512Mi
+
+profiles:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+catalog:
+  replicaCount: 5
+  resources:
+    requests:
+      cpu: 750m
+      memory: 512Mi
+    limits:
+      cpu: 1500m
+      memory: 1024Mi
+
+cart:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 500m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+orders:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 750m
+      memory: 512Mi
+    limits:
+      cpu: 1500m
+      memory: 1024Mi
+
+payments:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+delivery:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 500m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+
+tracking:
+  replicaCount: 5
+  resources:
+    requests:
+      cpu: 1500m
+      memory: 768Mi
+    limits:
+      cpu: 2500m
+      memory: 1536Mi

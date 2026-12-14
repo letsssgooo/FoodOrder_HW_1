@@ -1,0 +1,127 @@
+openapi: 3.1.0
+info:
+  title: Сервис платежей
+  version: 1.0.0
+security:
+- bearerAuth: []
+paths:
+  /v1/payment-callbacks/provider:
+    post:
+      operationId: receivePaymentCallback
+      summary: Принять колбэк платежного провайдера
+      x-scenarios: [S2, S3]
+      responses:
+        '204':
+          description: Запрос обработан
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      description: Подпись проверяется по исходному телу и времени. Шлюз передает их без преобразования. Подтверждение
+        возвращается после записи результата.
+      security:
+      - providerSignature: []
+      parameters:
+      - name: X-Provider-Timestamp
+        in: header
+        required: true
+        schema: {type: string, format: date-time}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - {$ref: '#/components/schemas/PaymentCallback'}
+              - {$ref: '#/components/schemas/RefundCallback'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    providerSignature:
+      type: apiKey
+      name: X-Provider-Signature
+      in: header
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+      required: [code, message]
+    PaymentCallback:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: {type: string, minLength: 1}
+        occurredAt: {type: string, format: date-time}
+        merchantReference: {type: string, format: uuid}
+        providerPaymentId: {type: string, minLength: 1}
+        type: {type: string, enum: [payment]}
+        status: {type: string, enum: [paid, declined]}
+        amount: {type: integer, minimum: 1}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+      required: [eventId, occurredAt, merchantReference, providerPaymentId, type, status, amount, currency]
+    RefundCallback:
+      type: object
+      additionalProperties: false
+      properties:
+        eventId: {type: string, minLength: 1}
+        occurredAt: {type: string, format: date-time}
+        merchantReference: {type: string, format: uuid}
+        providerPaymentId: {type: string, minLength: 1}
+        providerRefundId: {type: string, minLength: 1}
+        type: {type: string, enum: [refund]}
+        status: {type: string, enum: [refunded, failed]}
+        amount: {type: integer, minimum: 1}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+      required:
+      - eventId
+      - occurredAt
+      - merchantReference
+      - providerPaymentId
+      - providerRefundId
+      - type
+      - status
+      - amount
+      - currency
+  responses:
+    Error400:
+      description: Неверный формат или параметры
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error401:
+      description: Нет действующей аутентификации или подпись неверна
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error404:
+      description: Ресурс не найден
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error409:
+      description: Конфликт версии, состояния или ключа идемпотентности
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error429:
+      description: Временно превышен лимит запросов
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error502:
+      description: Вызов зависимого сервиса завершился ошибкой
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Сервис временно недоступен
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error504:
+      description: Истекло время ожидания
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}

@@ -1,0 +1,37 @@
+crds:
+  enabled: true
+
+defaultRules:
+  create: false
+
+grafana:
+  enabled: false
+alertmanager:
+  enabled: false
+nodeExporter:
+  enabled: false
+kubeStateMetrics:
+  enabled: false
+
+prometheusOperator:
+  enabled: true
+  nodeSelector:
+    topology.kubernetes.io/zone: ru-central1-a
+
+prometheus:
+  enabled: true
+  prometheusSpec:
+    nodeSelector:
+      topology.kubernetes.io/zone: ru-central1-a
+    resources:
+      requests:
+        cpu: 1500m
+        memory: 6Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: yc-network-ssd
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 100Gi
