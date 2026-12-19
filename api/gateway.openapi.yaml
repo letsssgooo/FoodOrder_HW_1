@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: API-шлюз
+  version: 1.0.0
+security:
+- bearerAuth: []
+paths:
+  /v1/auth/sessions: {$ref: ./auth.openapi.yaml#/paths/~1v1~1auth~1sessions}
+  /v1/profile/addresses: {$ref: ./profiles.openapi.yaml#/paths/~1v1~1profile~1addresses}
+  /v1/profile/addresses/{addressId}: {$ref: './profiles.openapi.yaml#/paths/~1v1~1profile~1addresses~1{addressId}'}
+  /v1/catalog/search: {$ref: ./catalog.openapi.yaml#/paths/~1v1~1catalog~1search}
+  /v1/catalog/merchants/{merchantId}/menu: {$ref: './catalog.openapi.yaml#/paths/~1v1~1catalog~1merchants~1{merchantId}~1menu'}
+  /v1/merchant/catalog/items/{itemId}: {$ref: './catalog.openapi.yaml#/paths/~1v1~1merchant~1catalog~1items~1{itemId}'}
+  /v1/carts/{cartId}: {$ref: './cart.openapi.yaml#/paths/~1v1~1carts~1{cartId}'}
+  /v1/carts/{cartId}/items/{itemId}: {$ref: './cart.openapi.yaml#/paths/~1v1~1carts~1{cartId}~1items~1{itemId}'}
+  /v1/orders: {$ref: ./orders.openapi.yaml#/paths/~1v1~1orders}
+  /v1/orders/{orderId}: {$ref: './orders.openapi.yaml#/paths/~1v1~1orders~1{orderId}'}
+  /v1/orders/{orderId}/cancellation: {$ref: './orders.openapi.yaml#/paths/~1v1~1orders~1{orderId}~1cancellation'}
+  /v1/merchant/orders: {$ref: ./orders.openapi.yaml#/paths/~1v1~1merchant~1orders}
+  /v1/merchant/orders/{orderId}: {$ref: './orders.openapi.yaml#/paths/~1v1~1merchant~1orders~1{orderId}'}
+  /v1/merchant/orders/{orderId}/accept: {$ref: './orders.openapi.yaml#/paths/~1v1~1merchant~1orders~1{orderId}~1accept'}
+  /v1/merchant/orders/{orderId}/reject: {$ref: './orders.openapi.yaml#/paths/~1v1~1merchant~1orders~1{orderId}~1reject'}
+  /v1/merchant/orders/{orderId}/ready: {$ref: './orders.openapi.yaml#/paths/~1v1~1merchant~1orders~1{orderId}~1ready'}
+  /v1/merchant/orders/{orderId}/cancellation-decision: {$ref: './orders.openapi.yaml#/paths/~1v1~1merchant~1orders~1{orderId}~1cancellation-decision'}
+  /v1/payment-callbacks/provider: {$ref: ./payments.openapi.yaml#/paths/~1v1~1payment-callbacks~1provider}
+  /v1/courier/offers/current: {$ref: ./delivery.openapi.yaml#/paths/~1v1~1courier~1offers~1current}
+  /v1/courier/availability: {$ref: ./delivery.openapi.yaml#/paths/~1v1~1courier~1availability}
+  /v1/courier/offers/{offerId}/accept: {$ref: './delivery.openapi.yaml#/paths/~1v1~1courier~1offers~1{offerId}~1accept'}
+  /v1/courier/offers/{offerId}/decline: {$ref: './delivery.openapi.yaml#/paths/~1v1~1courier~1offers~1{offerId}~1decline'}
+  /v1/courier/deliveries/{deliveryId}/pickup: {$ref: './delivery.openapi.yaml#/paths/~1v1~1courier~1deliveries~1{deliveryId}~1pickup'}
+  /v1/courier/deliveries/{deliveryId}/handover: {$ref: './delivery.openapi.yaml#/paths/~1v1~1courier~1deliveries~1{deliveryId}~1handover'}
+  /v1/courier/deliveries/{deliveryId}/positions/{positionId}:
+    $ref: ./tracking.openapi.yaml#/paths/~1v1~1courier~1deliveries~1{deliveryId}~1positions~1{positionId}
+  /v1/courier/deliveries/{deliveryId}/eta: {$ref: './tracking.openapi.yaml#/paths/~1v1~1courier~1deliveries~1{deliveryId}~1eta'}
+  /v1/orders/{orderId}/tracking: {$ref: './tracking.openapi.yaml#/paths/~1v1~1orders~1{orderId}~1tracking'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    providerSignature:
+      type: apiKey
+      name: X-Provider-Signature
+      in: header

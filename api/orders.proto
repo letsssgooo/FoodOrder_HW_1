@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package foodorder.orders.v1;
+
+// Вызов из сервиса отслеживания
+service Orders {
+  // Сценарий S5. Статус заказа и проверка владельца по доверенному customer_id.
+  // Вызывающий сервис проходит аутентификацию по служебным метаданным.
+  // INVALID_ARGUMENT: неверный UUID. UNAUTHENTICATED: нет служебной аутентификации.
+  // PERMISSION_DENIED: чужой заказ. NOT_FOUND: заказа нет. INTERNAL: сбой обработки.
+  // Повтор при UNAVAILABLE или DEADLINE_EXCEEDED в пределах бюджета вызова.
+  rpc GetOrderTrackingState(GetOrderTrackingStateRequest) returns (GetOrderTrackingStateResponse);
+}
+
+message GetOrderTrackingStateRequest {
+  string order_id = 1;    // UUID заказа.
+  string customer_id = 2; // UUID клиента, от имени которого выполняется вызов.
+}
+
+message GetOrderTrackingStateResponse {
+  string order_id = 1;
+  OrderStatus status = 2;
+  optional string delivery_id = 3; // UUID назначенной доставки.
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_AWAITING_PAYMENT = 1;
+  ORDER_STATUS_AWAITING_ACCEPTANCE = 2;
+  ORDER_STATUS_PAYMENT_DECLINED = 3;
+  ORDER_STATUS_ACCEPTED = 4;
+  ORDER_STATUS_READY = 5;
+  ORDER_STATUS_COURIER_ASSIGNED = 6;
+  ORDER_STATUS_PICKED_UP = 7;
+  ORDER_STATUS_DELIVERED = 8;
+  ORDER_STATUS_REJECTED = 9;
+  ORDER_STATUS_CANCELLED = 10;
+}
