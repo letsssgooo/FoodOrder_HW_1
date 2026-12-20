@@ -1,0 +1,19 @@
+{{- if .Values.global.istio.enabled }}
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ .Release.Name }}-catalog-policy
+  namespace: {{ .Release.Namespace }}
+spec:
+  host: {{ printf "%s-catalog" .Release.Name | trunc 63 | trimSuffix "-" }}.{{ .Release.Namespace }}.svc.cluster.local
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_REQUEST
+    connectionPool:
+      http:
+        http2MaxRequests: {{ .Values.catalog.trafficPolicy.http2MaxRequests }}
+    outlierDetection:
+      consecutive5xxErrors: 5
+      baseEjectionTime: 30s
+      maxEjectionPercent: {{ .Values.catalog.trafficPolicy.maxEjectionPercent }}
+{{- end }}

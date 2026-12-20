@@ -29,6 +29,11 @@ locals {
     autoscaling  = { enabled = false }
     replicaCount = var.istio_replicas
     resources    = local.istio_resources
+    podAnnotations = {
+      "sidecar.istio.io/statsHistogramBuckets" = jsonencode({
+        istio_request_duration_milliseconds = [0.5, 1, 5, 10, 25, 50, 100, 250, 500, 600, 1000, 2500, 5000, 10000, 30000, 60000, 300000, 600000, 1800000, 3600000]
+      })
+    }
     topologySpreadConstraints = [{
       maxSkew           = 1
       topologyKey       = "topology.kubernetes.io/zone"

@@ -1,6 +1,11 @@
 global:
   topologySpread: true
   pdbEnabled: true
+  istio:
+    enabled: true
+
+ingress:
+  domain: foodorder.example.com
 
 api-gateway:
   hpa:
@@ -57,6 +62,9 @@ profiles:
 
 catalog:
   replicaCount: 5
+  trafficPolicy:
+    http2MaxRequests: 350
+    maxEjectionPercent: 40
   resources:
     requests:
       cpu: 750m

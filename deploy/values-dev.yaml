@@ -2,6 +2,8 @@ global:
   replicaCount: 1
   topologySpread: false
   pdbEnabled: false
+  istio:
+    enabled: true
   resources:
     requests:
       cpu: 100m
@@ -9,3 +11,11 @@ global:
     limits:
       cpu: 300m
       memory: 256Mi
+
+ingress:
+  domain: dev.foodorder.example.com
+
+catalog:
+  trafficPolicy:
+    http2MaxRequests: 65
+    maxEjectionPercent: 100

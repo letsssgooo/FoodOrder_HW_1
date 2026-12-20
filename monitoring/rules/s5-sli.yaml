@@ -1,0 +1,46 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: foodorder-s5-sli
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: foodorder-s5-availability
+      interval: 1h
+      rules:
+        # Вычисление привязано к 00:00 UTC первого дня следующего месяца.
+        - record: foodorder:s5_requests:calendar_month
+          expr: |
+            last_over_time((
+              (
+                (sum by (response_code, response_flags) (increase(istio_requests_total{namespace="istio-ingress", scenario="S5"}[28d]))
+                  and on() (days_in_month(vector(time() - 86400)) == 28))
+                or
+                (sum by (response_code, response_flags) (increase(istio_requests_total{namespace="istio-ingress", scenario="S5"}[29d]))
+                  and on() (days_in_month(vector(time() - 86400)) == 29))
+                or
+                (sum by (response_code, response_flags) (increase(istio_requests_total{namespace="istio-ingress", scenario="S5"}[30d]))
+                  and on() (days_in_month(vector(time() - 86400)) == 30))
+                or
+                (sum by (response_code, response_flags) (increase(istio_requests_total{namespace="istio-ingress", scenario="S5"}[31d]))
+                  and on() (days_in_month(vector(time() - 86400)) == 31))
+              )
+              and on() (day_of_month() == 1 and hour() == 0)
+            )[1h:1h])
+        - record: foodorder:s5_availability_bad_ratio:calendar_month
+          expr: |
+            1 - (
+              (sum(foodorder:s5_requests:calendar_month{
+                response_code=~"[1-4][0-9][0-9]", response_code!="408",
+                response_flags!~"(.*,)?(UT|SI|DT)(,.*)?"
+              }) or vector(0))
+              / (sum(foodorder:s5_requests:calendar_month) > 0)
+            )
+    - name: foodorder-s5-latency
+      rules:
+        - record: foodorder:s5_latency_good_ratio:30d
+          expr: |
+            sum(increase(istio_request_duration_milliseconds_bucket{namespace="istio-ingress", scenario="S5", le="600"}[30d]))
+            / (sum(increase(istio_request_duration_milliseconds_bucket{namespace="istio-ingress", scenario="S5", le="+Inf"}[30d])) > 0)

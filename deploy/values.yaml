@@ -3,3 +3,179 @@ global:
   istio:
     cpuRequest: 100m
     memoryRequest: 128Mi
+
+meshRoutes:
+  auth:
+    - name: link-11
+      timeout: 250ms
+      match:
+        - method: {exact: POST}
+          uri: {exact: /v1/auth/sessions}
+  profiles:
+    - name: link-12a
+      timeout: 240ms
+      match:
+        - method: {exact: GET}
+          uri: {exact: /v1/profile/addresses}
+    - name: link-12b
+      timeout: 600ms
+      match:
+        - method: {exact: PUT}
+          uri: {regex: '^/v1/profile/addresses/[^/]+$'}
+    - name: link-22
+      timeout: 180ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/internal/v1/profiles/[^/]+/addresses/[^/]+$'}
+          sourceLabels:
+            app.kubernetes.io/name: catalog
+    - name: link-30
+      timeout: 170ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/internal/v1/profiles/[^/]+/addresses/[^/]+$'}
+          sourceLabels:
+            app.kubernetes.io/name: orders
+  catalog:
+    - name: link-13a
+      timeout: 590ms
+      match:
+        - method: {exact: GET}
+          uri: {exact: /v1/catalog/search}
+    - name: link-13b
+      timeout: 590ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/v1/catalog/merchants/[^/]+/menu$'}
+    - name: link-13c
+      timeout: 400ms
+      match:
+        - method: {exact: PATCH}
+          uri: {regex: '^/v1/merchant/catalog/items/[^/]+$'}
+    - name: link-27
+      timeout: 145ms
+      match:
+        - method: {exact: POST}
+          uri: {exact: /internal/v1/catalog/item-quotes}
+    - name: link-31
+      timeout: 190ms
+      match:
+        - method: {exact: POST}
+          uri: {exact: /internal/v1/catalog/checkout-validation}
+  cart:
+    - name: link-14a
+      timeout: 220ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/v1/carts/[^/]+$'}
+    - name: link-14b
+      timeout: 400ms
+      match:
+        - method: {exact: PUT}
+          uri: {regex: '^/v1/carts/[^/]+/items/[^/]+$'}
+    - name: link-29
+      timeout: 140ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/internal/v1/carts/[^/]+$'}
+  orders:
+    - name: link-15a
+      timeout: 660ms
+      match:
+        - method: {exact: POST}
+          uri: {exact: /v1/orders}
+    - name: link-15b
+      timeout: 255ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/v1/orders/[^/]+$'}
+        - method: {exact: GET}
+          uri: {regex: '^/v1/merchant/orders/[^/]+$'}
+    - name: link-15c
+      timeout: 500ms
+      match:
+        - method: {exact: POST}
+          uri: {regex: '^/v1/orders/[^/]+/cancellation$'}
+    - name: link-15d
+      timeout: 490ms
+      match:
+        - method: {exact: GET}
+          uri: {exact: /v1/merchant/orders}
+    - name: link-15e
+      timeout: 500ms
+      match:
+        - method: {exact: POST}
+          uri: {regex: '^/v1/merchant/orders/[^/]+/accept$'}
+        - method: {exact: POST}
+          uri: {regex: '^/v1/merchant/orders/[^/]+/reject$'}
+        - method: {exact: POST}
+          uri: {regex: '^/v1/merchant/orders/[^/]+/ready$'}
+        - method: {exact: POST}
+          uri: {regex: '^/v1/merchant/orders/[^/]+/cancellation-decision$'}
+    - name: link-44
+      timeout: 210ms
+      port: 9090
+      match:
+        - port: 9090
+          method: {exact: POST}
+          uri: {exact: /foodorder.orders.v1.Orders/GetOrderTrackingState}
+          sourceLabels:
+            app.kubernetes.io/name: tracking
+      retries:
+        attempts: 1
+        perTryTimeout: 100ms
+        retryOn: unavailable,deadline-exceeded
+        backoff: 10ms
+  payments:
+    - name: link-16
+      timeout: 540ms
+      match:
+        - method: {exact: POST}
+          uri: {exact: /v1/payment-callbacks/provider}
+  delivery:
+    - name: link-17a
+      timeout: 330ms
+      match:
+        - method: {exact: GET}
+          uri: {exact: /v1/courier/offers/current}
+    - name: link-17b
+      timeout: 360ms
+      match:
+        - method: {exact: PUT}
+          uri: {exact: /v1/courier/availability}
+    - name: link-17d
+      timeout: 475ms
+      match:
+        - method: {exact: POST}
+          uri: {regex: '^/v1/courier/offers/[^/]+/accept$'}
+    - name: link-17e
+      timeout: 375ms
+      match:
+        - method: {exact: POST}
+          uri: {regex: '^/v1/courier/offers/[^/]+/decline$'}
+    - name: link-17f
+      timeout: 400ms
+      match:
+        - method: {exact: POST}
+          uri: {regex: '^/v1/courier/deliveries/[^/]+/pickup$'}
+    - name: link-17g
+      timeout: 400ms
+      match:
+        - method: {exact: POST}
+          uri: {regex: '^/v1/courier/deliveries/[^/]+/handover$'}
+  tracking:
+    - name: link-18a
+      timeout: 375ms
+      match:
+        - method: {exact: PUT}
+          uri: {regex: '^/v1/courier/deliveries/[^/]+/positions/[^/]+$'}
+    - name: link-18b
+      timeout: 265ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/v1/courier/deliveries/[^/]+/eta$'}
+    - name: link-18c
+      timeout: 430ms
+      match:
+        - method: {exact: GET}
+          uri: {regex: '^/v1/orders/[^/]+/tracking$'}

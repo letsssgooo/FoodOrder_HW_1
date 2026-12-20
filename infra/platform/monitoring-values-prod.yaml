@@ -21,6 +21,7 @@ prometheusOperator:
 prometheus:
   enabled: true
   prometheusSpec:
+    retention: 35d
     nodeSelector:
       topology.kubernetes.io/zone: ru-central1-a
     resources:

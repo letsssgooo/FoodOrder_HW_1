@@ -56,6 +56,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: metrics
+              containerPort: 9102
             {{- with .Values.grpcPort }}
             - name: grpc
               containerPort: {{ . }}
@@ -96,6 +98,9 @@ spec:
     - name: http
       port: 80
       targetPort: http
+    - name: metrics
+      port: 9102
+      targetPort: metrics
     {{- with .Values.grpcPort }}
     - name: grpc
       port: {{ . }}

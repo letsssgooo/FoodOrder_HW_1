@@ -1,0 +1,149 @@
+{{- if .Values.global.istio.enabled }}
+{{- $apiHost := printf "api.%s" .Values.ingress.domain -}}
+{{- $customerHost := printf "customer.%s" .Values.ingress.domain -}}
+{{- $merchantHost := printf "merchant.%s" .Values.ingress.domain -}}
+{{- $apiService := printf "%s-api-gateway" .Release.Name | trunc 63 | trimSuffix "-" -}}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ .Release.Name }}-routing
+  namespace: {{ .Release.Namespace }}
+spec:
+  hosts:
+    - {{ $apiHost | quote }}
+    - {{ $customerHost | quote }}
+    - {{ $merchantHost | quote }}
+  gateways:
+    - istio-ingress/{{ .Release.Name }}-ingress
+  http:
+    - name: api-login
+      match:
+        - uri:
+            exact: /v1/auth/sessions
+      timeout: 410ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-addresses-catalog
+      match:
+        - uri:
+            exact: /v1/profile/addresses
+        - uri:
+            prefix: /v1/profile/addresses/
+        - uri:
+            prefix: /v1/catalog/
+      timeout: 750ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-cart
+      match:
+        - uri:
+            prefix: /v1/carts/
+      timeout: 490ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-checkout
+      match:
+        - uri:
+            exact: /v1/orders
+      timeout: 775ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-tracking
+      match:
+        - uri:
+            regex: '^/v1/orders/[^/]+/tracking$'
+      timeout: 515ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-orders
+      match:
+        - uri:
+            prefix: /v1/orders/
+      timeout: 600ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-merchant
+      match:
+        - uri:
+            prefix: /v1/merchant/
+      timeout: 730ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-courier
+      match:
+        - uri:
+            prefix: /v1/courier/
+      timeout: 580ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: api-payment-callback
+      match:
+        - uri:
+            exact: /v1/payment-callbacks/provider
+      timeout: 900ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ $apiService }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: customer-web
+      match:
+        - authority:
+            prefix: {{ $customerHost | quote }}
+      route:
+        - destination:
+            host: {{ printf "%s-customer-web" .Release.Name | trunc 63 | trimSuffix "-" }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+    - name: merchant-web
+      match:
+        - authority:
+            prefix: {{ $merchantHost | quote }}
+      route:
+        - destination:
+            host: {{ printf "%s-merchant-web" .Release.Name | trunc 63 | trimSuffix "-" }}.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 80
+{{- end }}

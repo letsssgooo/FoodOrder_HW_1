@@ -1,0 +1,35 @@
+{{- if .Values.global.istio.enabled }}
+{{- range $service, $routes := .Values.meshRoutes }}
+{{- $name := printf "%s-%s" $.Release.Name $service | trunc 63 | trimSuffix "-" }}
+{{- $host := printf "%s.%s.svc.cluster.local" $name $.Release.Namespace }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ printf "%s-%s-mesh" $.Release.Name $service | trunc 63 | trimSuffix "-" }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  hosts:
+    - {{ $host }}
+  gateways:
+    - mesh
+  http:
+    {{- range $routes }}
+    - name: {{ .name }}
+      match:
+        {{- toYaml .match | nindent 8 }}
+      timeout: {{ .timeout }}
+      retries:
+        {{- if .retries }}
+        {{- toYaml .retries | nindent 8 }}
+        {{- else }}
+        attempts: 0
+        {{- end }}
+      route:
+        - destination:
+            host: {{ $host }}
+            port:
+              number: {{ .port | default 80 }}
+    {{- end }}
+{{- end }}
+{{- end }}
