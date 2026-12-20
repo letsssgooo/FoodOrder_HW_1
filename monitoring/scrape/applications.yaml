@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: foodorder-applications
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [foodorder]
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: foodorder
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s

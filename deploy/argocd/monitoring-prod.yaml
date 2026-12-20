@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: foodorder-monitoring-prod
+  namespace: argocd
+spec:
+  project: foodorder-prod
+  source:
+    repoURL: git@github.com:letsssgooo/FoodOrder_HW_1.git
+    targetRevision: dz-4
+    path: monitoring
+    directory:
+      recurse: true
+  destination:
+    server: https://foodorder-prod.example.com
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      enabled: false

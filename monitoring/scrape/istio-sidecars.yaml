@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: foodorder-istio-sidecars
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [foodorder]
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: foodorder
+      sidecar.istio.io/inject: "true"
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s

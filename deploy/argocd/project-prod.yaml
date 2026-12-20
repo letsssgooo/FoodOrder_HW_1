@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: foodorder-prod
+  namespace: argocd
+spec:
+  sourceRepos:
+    - git@github.com:letsssgooo/FoodOrder_HW_1.git
+  destinations:
+    - server: https://foodorder-prod.example.com
+      namespace: foodorder
+    - server: https://foodorder-prod.example.com
+      namespace: istio-ingress
+    - server: https://foodorder-prod.example.com
+      namespace: monitoring
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: networking.istio.io
+      kind: Gateway
+    - group: networking.istio.io
+      kind: VirtualService
+    - group: networking.istio.io
+      kind: DestinationRule
+    - group: security.istio.io
+      kind: PeerAuthentication
+    - group: monitoring.coreos.com
+      kind: PodMonitor
+    - group: monitoring.coreos.com
+      kind: PrometheusRule
+    - group: telemetry.istio.io
+      kind: Telemetry

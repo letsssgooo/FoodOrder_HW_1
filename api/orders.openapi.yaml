@@ -1,0 +1,415 @@
+openapi: 3.1.0
+info:
+  title: Сервис заказов
+  version: 1.0.0
+security:
+- bearerAuth: []
+paths:
+  /v1/orders:
+    post:
+      operationId: createOrder
+      summary: Оформить заказ
+      x-scenarios: [S2]
+      responses:
+        '201':
+          description: Ресурс создан
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Order'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      description: Номер возвращается после сохранения заказа. Ссылка на оплату появляется асинхронно.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cartId: {type: string, format: uuid}
+                cartVersion: {type: integer, minimum: 0}
+                addressId: {type: string, format: uuid}
+                paymentMethod: {type: string, enum: [online, cash]}
+                expectedTotal: {type: integer, minimum: 0}
+                currency: {type: string, pattern: '^[A-Z]{3}$'}
+              required: [cartId, cartVersion, addressId, paymentMethod, expectedTotal, currency]
+  /v1/orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Получить заказ
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Order'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/orders/{orderId}/cancellation:
+    post:
+      operationId: requestOrderCancellation
+      summary: Запросить отмену заказа
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Order'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/merchant/orders:
+    get:
+      operationId: listMerchantOrders
+      summary: Получить очередь заказов заведения
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MerchantQueue'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: merchantId
+        in: query
+        required: true
+        schema: {type: string, format: uuid}
+      - name: cursor
+        in: query
+        required: false
+        schema: {type: string, minLength: 1}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      - name: status
+        in: query
+        required: false
+        schema: {$ref: '#/components/schemas/OrderStage'}
+  /v1/merchant/orders/{orderId}:
+    get:
+      operationId: getMerchantOrder
+      summary: Получить карточку заказа заведения
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MerchantOrder'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/merchant/orders/{orderId}/accept:
+    post:
+      operationId: acceptOrder
+      summary: Принять заказ
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MerchantOrder'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/merchant/orders/{orderId}/reject:
+    post:
+      operationId: rejectOrder
+      summary: Отклонить заказ
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MerchantOrder'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/merchant/orders/{orderId}/ready:
+    post:
+      operationId: markOrderReady
+      summary: Отметить готовность заказа
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MerchantOrder'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+  /v1/merchant/orders/{orderId}/cancellation-decision:
+    post:
+      operationId: decideCancellation
+      summary: Принять решение по отмене
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MerchantOrder'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                approved: {type: boolean}
+              required: [approved]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Order:
+      type: object
+      additionalProperties: false
+      properties:
+        orderId: {type: string, format: uuid}
+        merchantId: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/OrderStage'}
+        paymentMethod: {type: string, enum: [online, cash]}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        total: {type: integer, minimum: 0}
+        createdAt: {type: string, format: date-time}
+        paymentStatus: {$ref: '#/components/schemas/PaymentStatus'}
+        paymentUrl: {type: string, format: uri}
+        cancellation: {$ref: '#/components/schemas/Cancellation'}
+        refundAmount: {type: integer, minimum: 0}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/CartLine'}
+        deliveryAddress: {type: string, minLength: 1}
+        deliveryFee: {type: integer, minimum: 0}
+      required: [orderId, merchantId, status, paymentMethod, currency, total, createdAt, paymentStatus]
+    OrderStage:
+      type: string
+      enum:
+      - awaiting_payment
+      - awaiting_acceptance
+      - payment_declined
+      - accepted
+      - ready
+      - courier_assigned
+      - picked_up
+      - delivered
+      - rejected
+      - cancelled
+    PaymentStatus:
+      type: string
+      enum: [pending, paid, declined, refund_pending, refunded, refund_failed]
+    Cancellation:
+      type: object
+      additionalProperties: false
+      properties:
+        state: {type: string, enum: [requested, approved, rejected]}
+      required: [state]
+    CartLine:
+      type: object
+      additionalProperties: false
+      properties:
+        itemId: {type: string, format: uuid}
+        quantity: {type: integer, minimum: 1}
+        unitPrice: {type: integer, minimum: 0}
+      required: [itemId, quantity, unitPrice]
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+      required: [code, message]
+    MerchantQueue:
+      type: object
+      additionalProperties: false
+      properties:
+        orders:
+          type: array
+          items: {$ref: '#/components/schemas/MerchantOrder'}
+        nextCursor: {type: string, minLength: 1}
+      required: [orders]
+    MerchantOrder:
+      type: object
+      additionalProperties: false
+      properties:
+        orderId: {type: string, format: uuid}
+        merchantId: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/OrderStage'}
+        paymentMethod: {type: string, enum: [online, cash]}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        total: {type: integer, minimum: 0}
+        createdAt: {type: string, format: date-time}
+        cancellation: {$ref: '#/components/schemas/Cancellation'}
+        refundAmount: {type: integer, minimum: 0}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/CartLine'}
+      required: [orderId, merchantId, status, paymentMethod, currency, total, createdAt]
+  responses:
+    Error400:
+      description: Неверный формат или параметры
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error401:
+      description: Нет действующей аутентификации или подпись неверна
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error403:
+      description: Недостаточно прав
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error404:
+      description: Ресурс не найден
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error409:
+      description: Конфликт версии, состояния или ключа идемпотентности
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error422:
+      description: Запрос корректен по формату, но противоречит правилам операции
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error429:
+      description: Временно превышен лимит запросов
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error502:
+      description: Вызов зависимого сервиса завершился ошибкой
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Сервис временно недоступен
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error504:
+      description: Истекло время ожидания
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}

@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: foodorder-prod
+  namespace: argocd
+spec:
+  project: foodorder-prod
+  source:
+    repoURL: git@github.com:letsssgooo/FoodOrder_HW_1.git
+    targetRevision: dz-4
+    path: deploy
+    helm:
+      releaseName: foodorder
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://foodorder-prod.example.com
+    namespace: foodorder
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: foodorder-api-gateway
+      namespace: foodorder
+      jsonPointers:
+        - /spec/replicas
+  syncPolicy:
+    automated:
+      enabled: false
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true

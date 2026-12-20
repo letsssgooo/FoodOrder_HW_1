@@ -1,0 +1,25 @@
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: foodorder-ingress-scenario
+  namespace: istio-ingress
+spec:
+  selector:
+    matchLabels:
+      app: istio-ingressgateway
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            metric: REQUEST_COUNT
+          tagOverrides:
+            scenario:
+              value: >-
+                request.method == 'GET' && request.url_path.matches('^/v1/orders/[^/]+/tracking$') ? 'S5' : 'other'
+        - match:
+            metric: REQUEST_DURATION
+          tagOverrides:
+            scenario:
+              value: >-
+                request.method == 'GET' && request.url_path.matches('^/v1/orders/[^/]+/tracking$') ? 'S5' : 'other'
