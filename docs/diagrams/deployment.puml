@@ -1,0 +1,127 @@
+@startuml
+!include <C4/C4_Deployment>
+
+title Сервис заказа еды и продуктов - развертывание prod
+LAYOUT_TOP_DOWN()
+skinparam defaultFontName DejaVu Sans
+skinparam nodesep 24
+skinparam ranksep 44
+
+AddElementTag("platform", $bgColor="#315D88", $fontColor="#FFFFFF", $legendText="Компонент платформы")
+AddElementTag("managed", $bgColor="#286B61", $fontColor="#FFFFFF", $legendText="Управляемый сервис провайдера")
+AddRelTag("event", $lineColor="#7858A5", $textColor="#684990", $lineStyle=DashedLine(), $legendText="Поток событий")
+AddRelTag("backup", $lineColor="#757575", $lineStyle=DashedLine(), $legendText="Резервное копирование")
+
+Deployment_Node(devices, "Устройства пользователей", "Интернет") {
+    Container(customerMobile, "Приложение клиента", "Flutter")
+    Container(merchantMobile, "Приложение заведения", "Flutter")
+    Container(courierMobile, "Приложение курьера", "Flutter")
+    Container(browsers, "Браузеры", "Веб клиента и кабинет заведения")
+}
+
+System_Ext(paymentProvider, "Платежный провайдер", "Платежная страница, списания и возвраты")
+System_Ext(maps, "API карт", "Геокодирование и маршруты")
+
+Deployment_Node(country, "Россия", "Граница размещения данных", "Контур prod в стране доставки") {
+    Deployment_Node(region, "Регион ru-central1", "Yandex Cloud", "Три зоны: ru-central1-a, ru-central1-d и ru-central1-f") {
+        Container(lb, "Публичный балансировщик", "Управляемый облачный сервис", "Создается облачным контроллером по Service типа LoadBalancer", $tags="managed")
+
+        Deployment_Node(kubernetes, "Kubernetes prod", "Управляемый кластер", "Группа рабочих узлов в каждой из трех зон") {
+            Deployment_Node(zone, "Рабочие узлы типовой зоны", "ru-central1-a / d / f", "Размещение этого блока повторяется в каждой из трех зон") {
+                Container(ingress, "Входной шлюз Istio", "istio-ingressgateway", $tags="platform")
+                Container(istiod, "Управление Istio", "istiod", $tags="platform")
+                Container(gateway, "API-шлюз", "Маршрутизация API", "Направляет запросы в прикладные сервисы. HPA 6-9, по 2-3 реплики на зону")
+
+                Deployment_Node(web, "Веб-приложения", "Поды Kubernetes") {
+                    Container(customerWeb, "Веб-приложение клиента", "React / TypeScript")
+                    Container(merchantWeb, "Веб-кабинет заведения", "React / TypeScript")
+                }
+
+                Deployment_Node(backend, "Прикладные сервисы", "Поды Kubernetes с istio-proxy") {
+                    Container(auth, "Аутентификация", "Go", "Учетные записи и роли")
+                    Container(profiles, "Профили", "Go", "Адреса доставки")
+                    Container(catalog, "Каталог", "Go", "Заведения, зоны и меню")
+                    Container(cart, "Корзина", "Go", "Позиции и сумма")
+                    Container(orders, "Заказы", "Go", "Оформление, статусы и outbox")
+                    Container(payments, "Платежи", "Go", "Оплата, возвраты и outbox")
+                    Container(delivery, "Доставка", "Go", "Назначение, этапы и outbox")
+                    Container(tracking, "Отслеживание", "Go", "Координаты и ETA")
+                }
+            }
+
+            Deployment_Node(monitoring, "Мониторинг", "Рабочие узлы ru-central1-a") {
+                Container(prometheus, "Prometheus и Operator", "kube-prometheus-stack", "Метрики на постоянном томе", $tags="platform")
+            }
+        }
+
+        Deployment_Node(data, "Данные и события", "Управляемые сервисы вне Kubernetes") {
+            Deployment_Node(postgres, "PostgreSQL", "Три управляемых кластера", "Основной экземпляр и две реплики в разных зонах на кластер. Синхронная репликация и автоматическое переключение") {
+                ContainerDb(pgCommerce, "Заказы, платежи и доставка", "PostgreSQL", "Три логические БД", $tags="managed")
+                ContainerDb(pgTracking, "Отслеживание", "PostgreSQL", "История координат и активные доставки", $tags="managed")
+                ContainerDb(pgShared, "Учетные записи, профили,\nкаталог и корзины", "PostgreSQL", "Четыре логические БД", $tags="managed")
+            }
+            ContainerDb(redisMenu, "Кэш меню", "Valkey / Redis", "Основной экземпляр и две реплики в разных зонах", $tags="managed")
+            ContainerDb(redisTracking, "Последние позиции", "Valkey / Redis", "Основной экземпляр и две реплики в разных зонах", $tags="managed")
+            ContainerQueue(kafka, "Брокер событий", "Apache Kafka", "Три брокера, по одному в каждой зоне", $tags="managed")
+            ContainerDb(photos, "Фотографии каталога", "S3-совместимое хранилище", "Региональный бакет с размещением в нескольких зонах", $tags="managed")
+        }
+
+        Deployment_Node(backupVM, "Резервный сервер", "ВМ ru-central1-a") {
+            ContainerDb(backupReplica, "Реплика для резервного копирования", "PostgreSQL 17", "Долгосрочные данные восьми БД")
+            Container(backupJob, "Резервное копирование", "pgBackRest / rclone", "Копии и журнал WAL")
+        }
+    }
+
+    Deployment_Node(backupSite, "Удаленная площадка", "Selectel, Санкт-Петербург, ru-3") {
+        ContainerDb(backups, "Копии PostgreSQL", "S3 STANDARD", "Снимки и WAL, 30 суток", $tags="managed")
+        ContainerDb(photoBackups, "Копии фотографий", "4 бакета S3 STANDARD", "Текущая и суточные копии, 30 суток", $tags="managed")
+    }
+}
+
+Rel_D(devices, lb, "Запросы к веб и API", "HTTP")
+Rel_D(paymentProvider, lb, "Колбэки оплаты и возврата", "HTTP")
+Rel_D(lb, ingress, "Входной трафик", "Service LoadBalancer")
+Rel_D(ingress, gateway, "Маршруты API", "HTTP/JSON")
+Rel(ingress, web, "Маршруты веб-приложений", "HTTP")
+Rel_D(gateway, backend, "Запросы по маршрутам API", "HTTP/JSON")
+Rel(istiod, ingress, "Настройки маршрутов")
+Rel(istiod, backend, "Настройки прокси")
+Rel_L(prometheus, zone, "Сбор метрик", "HTTP")
+
+Rel(backend, pgCommerce, "Заказы, платежи и доставка", "SQL")
+Rel(tracking, pgTracking, "Запись точек и чтение истории", "SQL")
+Rel(backend, pgShared, "Учетные записи, профили,\nкаталог и корзины", "SQL")
+Rel(catalog, redisMenu, "Страницы меню", "RESP")
+Rel(tracking, redisTracking, "Последняя точка и ETA", "RESP")
+Rel_L(tracking, orders, "Статус заказа и проверка доступа", "gRPC")
+BiRel(backend, kafka, "Публикация и чтение событий", "Kafka", $tags="event")
+
+Rel_U(backend, maps, "Профили и отслеживание", "HTTP")
+Rel_U(payments, paymentProvider, "Платежи и возвраты", "HTTP")
+Rel(devices, photos, "Скачивание фото клиентом\nиз приложения или браузера", "HTTP")
+Rel(postgres, backupReplica, "Изменения постоянных данных", "Логическая репликация", $tags="backup")
+Rel(backupReplica, backupJob, "Копии и WAL", $tags="backup")
+Rel(backupJob, backups, "Полные копии и WAL", "S3 API", $tags="backup")
+Rel(photos, backupJob, "Копирование фотографий", "S3 API", $tags="backup")
+Rel(backupJob, photoBackups, "Копии фото", "S3 API", $tags="backup")
+
+Lay_R(customerMobile, merchantMobile)
+Lay_R(merchantMobile, courierMobile)
+Lay_R(courierMobile, browsers)
+Lay_R(customerWeb, merchantWeb)
+Lay_R(auth, profiles)
+Lay_R(profiles, catalog)
+Lay_R(catalog, cart)
+Lay_R(orders, tracking)
+Lay_R(tracking, payments)
+Lay_R(payments, delivery)
+Lay_D(auth, orders)
+Lay_D(profiles, tracking)
+Lay_D(catalog, payments)
+Lay_D(cart, delivery)
+Lay_R(devices, paymentProvider)
+Lay_R(paymentProvider, maps)
+Lay_D(kubernetes, data)
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,5 @@
+global:
+  imageRegistry: registry.example.com/foodorder
+  istio:
+    cpuRequest: 100m
+    memoryRequest: 128Mi

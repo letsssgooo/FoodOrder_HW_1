@@ -1,0 +1,5 @@
+apiVersion: v2
+name: foodorder-common
+description: Общие шаблоны приложений FoodOrder
+type: library
+version: 0.1.0

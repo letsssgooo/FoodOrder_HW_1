@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: Сервис аутентификации и авторизации
+  version: 1.0.0
+paths:
+  /v1/auth/sessions:
+    post:
+      operationId: login
+      summary: Войти в систему
+      x-scenarios: [S1, S2, S3, S4, S5]
+      responses:
+        '201':
+          description: Выдан токен доступа
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Session'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                login: {type: string, minLength: 1}
+                password: {type: string, minLength: 1, format: password}
+              required: [login, password]
+components:
+  schemas:
+    Session:
+      type: object
+      additionalProperties: false
+      properties:
+        accessToken: {type: string, minLength: 1}
+        expiresIn: {type: integer, minimum: 1}
+        roles:
+          type: array
+          items: {type: string, enum: [customer, merchant, courier]}
+      required: [accessToken, expiresIn, roles]
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+      required: [code, message]
+  responses:
+    Error400:
+      description: Неверный формат или параметры
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error401:
+      description: Нет действующей аутентификации или подпись неверна
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error429:
+      description: Временно превышен лимит запросов
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error502:
+      description: Вызов зависимого сервиса завершился ошибкой
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Сервис временно недоступен
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error504:
+      description: Истекло время ожидания
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}

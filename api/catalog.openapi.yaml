@@ -1,0 +1,345 @@
+openapi: 3.1.0
+info:
+  title: Сервис каталога
+  version: 1.0.0
+security:
+- bearerAuth: []
+paths:
+  /v1/catalog/search:
+    get:
+      operationId: searchCatalog
+      summary: Выполнить поиск по каталогу
+      x-scenarios: [S1]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SearchResult'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: addressId
+        in: query
+        required: true
+        schema: {type: string, format: uuid}
+      - name: q
+        in: query
+        required: false
+        schema: {type: string}
+      - name: cursor
+        in: query
+        required: false
+        schema: {type: string, minLength: 1}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      - name: locale
+        in: query
+        required: false
+        schema: {type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$'}
+  /v1/catalog/merchants/{merchantId}/menu:
+    get:
+      operationId: getMenu
+      summary: Получить страницу меню
+      x-scenarios: [S1]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MenuPage'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: merchantId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: cursor
+        in: query
+        required: false
+        schema: {type: string, minLength: 1}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      - name: locale
+        in: query
+        required: false
+        schema: {type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$'}
+  /v1/merchant/catalog/items/{itemId}:
+    patch:
+      operationId: updateCatalogItem
+      summary: Изменить позицию каталога
+      x-scenarios: [S3]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Item'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                price: {type: integer, minimum: 0}
+                available: {type: boolean}
+              required: []
+              minProperties: 1
+  /internal/v1/catalog/item-quotes:
+    post:
+      operationId: getItemQuotes
+      summary: Получить цены и наличие позиций
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Quotes'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      description: Тариф доставки возвращается при известной точке в зоне.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                merchantId: {type: string, format: uuid}
+                itemIds:
+                  type: array
+                  items: {type: string, format: uuid}
+                point: {$ref: '#/components/schemas/Point'}
+              required: [merchantId, itemIds]
+  /internal/v1/catalog/checkout-validation:
+    post:
+      operationId: validateCheckout
+      summary: Проверить условия оформления
+      x-scenarios: [S2]
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CheckoutQuote'}}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '502': {$ref: '#/components/responses/Error502'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      description: Изменение подтвержденной суммы возвращает конфликт 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                merchantId: {type: string, format: uuid}
+                items:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      itemId: {type: string, format: uuid}
+                      quantity: {type: integer, minimum: 1}
+                    required: [itemId, quantity]
+                point: {$ref: '#/components/schemas/Point'}
+                currency: {type: string, pattern: '^[A-Z]{3}$'}
+                expectedTotal: {type: integer, minimum: 0}
+              required: [merchantId, items, point, currency, expectedTotal]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SearchResult:
+      type: object
+      additionalProperties: false
+      properties:
+        merchants:
+          type: array
+          items: {$ref: '#/components/schemas/Merchant'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SearchItem'}
+        nextCursor: {type: string, minLength: 1}
+      required: [merchants, items]
+    Merchant:
+      type: object
+      additionalProperties: false
+      properties:
+        merchantId: {type: string, format: uuid}
+        name: {type: string, minLength: 1}
+      required: [merchantId, name]
+    SearchItem:
+      type: object
+      additionalProperties: false
+      properties:
+        itemId: {type: string, format: uuid}
+        merchantId: {type: string, format: uuid}
+        name: {type: string, minLength: 1}
+        price: {type: integer, minimum: 0}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        available: {type: boolean}
+        photoUrl: {type: string, format: uri}
+      required: [itemId, merchantId, name, price, currency, available]
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string, minLength: 1}
+        message: {type: string, minLength: 1}
+      required: [code, message]
+    MenuPage:
+      type: object
+      additionalProperties: false
+      properties:
+        merchantId: {type: string, format: uuid}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Item'}
+        nextCursor: {type: string, minLength: 1}
+      required: [merchantId, items]
+    Item:
+      type: object
+      additionalProperties: false
+      properties:
+        itemId: {type: string, format: uuid}
+        name: {type: string, minLength: 1}
+        price: {type: integer, minimum: 0}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        available: {type: boolean}
+        photoUrl: {type: string, format: uri}
+      required: [itemId, name, price, currency, available]
+    Quotes:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Quote'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        deliveryFee: {type: integer, minimum: 0}
+      required: [items, currency]
+    Quote:
+      type: object
+      additionalProperties: false
+      properties:
+        itemId: {type: string, format: uuid}
+        unitPrice: {type: integer, minimum: 0}
+        available: {type: boolean}
+      required: [itemId, unitPrice, available]
+    Point:
+      type: object
+      additionalProperties: false
+      properties:
+        latitude: {type: number, minimum: -90, maximum: 90}
+        longitude: {type: number, minimum: -180, maximum: 180}
+      required: [latitude, longitude]
+    CheckoutQuote:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Quote'}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        deliveryFee: {type: integer, minimum: 0}
+        total: {type: integer, minimum: 0}
+        zoneId: {type: string, format: uuid}
+        merchantAddress: {type: string, minLength: 1}
+      required: [items, currency, deliveryFee, total, zoneId, merchantAddress]
+  responses:
+    Error400:
+      description: Неверный формат или параметры
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error401:
+      description: Нет действующей аутентификации или подпись неверна
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error403:
+      description: Недостаточно прав
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error404:
+      description: Ресурс не найден
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error422:
+      description: Запрос корректен по формату, но противоречит правилам операции
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error429:
+      description: Временно превышен лимит запросов
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error502:
+      description: Вызов зависимого сервиса завершился ошибкой
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error503:
+      description: Сервис временно недоступен
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error504:
+      description: Истекло время ожидания
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
+    Error409:
+      description: Конфликт версии, состояния или ключа идемпотентности
+      content:
+        application/json: {schema: {$ref: '#/components/schemas/Error'}}
