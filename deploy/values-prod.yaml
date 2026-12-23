@@ -4,8 +4,8 @@ global:
 
 api-gateway:
   hpa:
-    minReplicas: 3
-    maxReplicas: 6
+    minReplicas: 6
+    maxReplicas: 9
     averageUtilization: 70
   resources:
     requests:

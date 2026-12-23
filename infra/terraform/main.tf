@@ -8,6 +8,10 @@ terraform {
       source  = "yandex-cloud/yandex"
       version = "0.265.0"
     }
+    openstack = {
+      source  = "terraform-provider-openstack/openstack"
+      version = "2.1.0"
+    }
   }
 }
 

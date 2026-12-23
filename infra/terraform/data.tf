@@ -42,7 +42,10 @@ resource "yandex_mdb_postgresql_cluster" "databases" {
   config {
     version                   = "17"
     backup_retain_period_days = each.value.backup_retain_period_days
-    postgresql_config         = { synchronous_commit = "on" }
+    postgresql_config = merge(
+      { synchronous_commit = "on" },
+      local.backup_enabled ? { wal_level = "LOGICAL", sync_replication_slots = "true" } : {}
+    )
 
     resources {
       resource_preset_id = each.value.preset

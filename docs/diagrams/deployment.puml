@@ -10,7 +10,7 @@ skinparam ranksep 44
 AddElementTag("platform", $bgColor="#315D88", $fontColor="#FFFFFF", $legendText="Компонент платформы")
 AddElementTag("managed", $bgColor="#286B61", $fontColor="#FFFFFF", $legendText="Управляемый сервис провайдера")
 AddRelTag("event", $lineColor="#7858A5", $textColor="#684990", $lineStyle=DashedLine(), $legendText="Поток событий")
-AddRelTag("backupTarget", $lineColor="#757575", $lineStyle=DashedLine(), $legendText="Целевое резервное копирование")
+AddRelTag("backup", $lineColor="#757575", $lineStyle=DashedLine(), $legendText="Резервное копирование")
 
 Deployment_Node(devices, "Устройства пользователей", "Интернет") {
     Container(customerMobile, "Приложение клиента", "Flutter")
@@ -30,7 +30,7 @@ Deployment_Node(country, "Россия", "Граница размещения д
             Deployment_Node(zone, "Рабочие узлы типовой зоны", "ru-central1-a / d / f", "Размещение этого блока повторяется в каждой из трех зон") {
                 Container(ingress, "Входной шлюз Istio", "istio-ingressgateway", $tags="platform")
                 Container(istiod, "Управление Istio", "istiod", $tags="platform")
-                Container(gateway, "API-шлюз", "Маршрутизация API", "Направляет запросы в прикладные сервисы")
+                Container(gateway, "API-шлюз", "Маршрутизация API", "Направляет запросы в прикладные сервисы. HPA 6-9, по 2-3 реплики на зону")
 
                 Deployment_Node(web, "Веб-приложения", "Поды Kubernetes") {
                     Container(customerWeb, "Веб-приложение клиента", "React / TypeScript")
@@ -65,10 +65,16 @@ Deployment_Node(country, "Россия", "Граница размещения д
             ContainerQueue(kafka, "Брокер событий", "Apache Kafka", "Три брокера, по одному в каждой зоне", $tags="managed")
             ContainerDb(photos, "Фотографии каталога", "S3-совместимое хранилище", "Региональный бакет с размещением в нескольких зонах", $tags="managed")
         }
+
+        Deployment_Node(backupVM, "Резервный сервер", "ВМ ru-central1-a") {
+            ContainerDb(backupReplica, "Реплика для резервного копирования", "PostgreSQL 17", "Долгосрочные данные восьми БД")
+            Container(backupJob, "Резервное копирование", "pgBackRest / rclone", "Копии и журнал WAL")
+        }
     }
 
-    Deployment_Node(backupSite, "Удаленная площадка", "Требование ДЗ1, Россия") {
-        ContainerDb(backups, "Независимые резервные копии", "Объектное хранилище", "Целевое размещение вне основной площадки")
+    Deployment_Node(backupSite, "Удаленная площадка", "Selectel, Санкт-Петербург, ru-3") {
+        ContainerDb(backups, "Копии PostgreSQL", "S3 STANDARD", "Снимки и WAL, 30 суток", $tags="managed")
+        ContainerDb(photoBackups, "Копии фотографий", "4 бакета S3 STANDARD", "Текущая и суточные копии, 30 суток", $tags="managed")
     }
 }
 
@@ -93,8 +99,11 @@ BiRel(backend, kafka, "Публикация и чтение событий", "Ka
 Rel_U(backend, maps, "Профили и отслеживание", "HTTP")
 Rel_U(payments, paymentProvider, "Платежи и возвраты", "HTTP")
 Rel(devices, photos, "Скачивание фото клиентом\nиз приложения или браузера", "HTTP")
-Rel(postgres, backups, "Копии постоянных данных\nи журналы восстановления", $tags="backupTarget")
-Rel(photos, backups, "Копии фото", $tags="backupTarget")
+Rel(postgres, backupReplica, "Изменения постоянных данных", "Логическая репликация", $tags="backup")
+Rel(backupReplica, backupJob, "Копии и WAL", $tags="backup")
+Rel(backupJob, backups, "Полные копии и WAL", "S3 API", $tags="backup")
+Rel(photos, backupJob, "Копирование фотографий", "S3 API", $tags="backup")
+Rel(backupJob, photoBackups, "Копии фото", "S3 API", $tags="backup")
 
 Lay_R(customerMobile, merchantMobile)
 Lay_R(merchantMobile, courierMobile)

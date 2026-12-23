@@ -32,3 +32,9 @@ kafka = {
   min_insync_replicas = 2
   retention_ms        = 604800000
 }
+
+backup_server = {
+  cores      = 80
+  memory_gib = 320
+  disk_gib   = 1116
+}

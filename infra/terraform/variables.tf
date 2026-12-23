@@ -84,3 +84,29 @@ variable "kafka_passwords" {
   type        = map(string)
   sensitive   = true
 }
+
+variable "backup_server" {
+  type = object({
+    cores      = number
+    memory_gib = number
+    disk_gib   = number
+  })
+  default = null
+}
+
+variable "backup_admin_cidrs" {
+  type    = list(string)
+  default = []
+}
+
+variable "backup_ssh_key" {
+  type    = string
+  default = ""
+}
+
+variable "backup_postgresql_passwords" {
+  description = "Пароли пользователя backup для кластеров PostgreSQL."
+  type        = map(string)
+  sensitive   = true
+  default     = {}
+}
